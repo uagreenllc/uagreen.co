@@ -1,26 +1,36 @@
-// Dynamic sitemap entries from the API; @nuxtjs/sitemap adds the per-locale variants (_i18nTransform).
+// Dynamic sitemap entries from the API. A page is listed only in the languages it is really translated
+// into (`locales` from the API) — @nuxtjs/sitemap pairs the /en and /cs entries up as hreflang alternates.
 // Lives outside /api because the dev server proxies /api/** to the .NET API.
+import { AUDIT_SLUG } from '~~/utils/schema'
+
+interface Row { slug: string; locales?: string[]; updatedAt?: string; image?: string | null; noIndex?: boolean }
+
 export default defineSitemapEventHandler(async (event) => {
-  const base = `${useRuntimeConfig(event).apiBase}/api`
-  const get = async <T>(path: string): Promise<T[]> => {
+  const { apiBase, public: { siteUrl } } = useRuntimeConfig(event)
+  const get = async <T>(path: string, fallback: T): Promise<T> => {
     try {
-      return await $fetch<T[]>(`${base}${path}`, { timeout: 4000 })
+      return await $fetch(`${apiBase}/api${path}`, { timeout: 4000 }) as T
     } catch (e) {
       console.warn(`[sitemap] ${path} → ${(e as Error).message}`)
-      return []
+      return fallback
     }
   }
   const [products, categories, posts, vacancies] = await Promise.all([
-    get<{ slug: string }>('/catalog/products'),
-    get<{ slug: string }>('/catalog/categories'),
-    $fetch<{ items: { slug: string; noIndex: boolean }[] }>(`${base}/blog?pageSize=500`, { timeout: 4000 })
-      .then(p => p.items.filter(i => !i.noIndex), () => []),
-    get<{ slug: string }>('/vacancies'),
+    get<Row[]>('/catalog/products', []),
+    get<Row[]>('/catalog/categories', []),
+    get<{ items: Row[] }>('/blog?pageSize=100', { items: [] }).then(p => p.items.filter(i => !i.noIndex)),
+    get<Row[]>('/vacancies', []),
   ])
+  const entries = (prefix: string, rows: Row[]) => rows.flatMap(r => (r.locales ?? ['uk']).map(l => asSitemapUrl({
+    loc: `${l === 'uk' ? '' : `/${l}`}${prefix}/${r.slug}`,
+    lastmod: r.updatedAt,
+    images: r.image ? [{ loc: new URL(r.image, siteUrl).toString() }] : undefined,
+  })))
   return [
-    ...products.map(p => `/shop/${p.slug}`),
-    ...categories.map(c => `/shop/cat/${c.slug}`),
-    ...posts.map(p => `/blog/${p.slug}`),
-    ...vacancies.map(v => `/vacancies/${v.slug}`),
-  ].map(loc => asSitemapUrl({ loc, _i18nTransform: true }))
+    // The audit is sold on /audit; its shop card redirects there.
+    ...entries('/shop', products.filter(p => p.slug !== AUDIT_SLUG)),
+    ...entries('/shop/cat', categories),
+    ...entries('/blog', posts),
+    ...entries('/vacancies', vacancies),
+  ]
 })

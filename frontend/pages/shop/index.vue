@@ -2,6 +2,8 @@
 const { t } = useI18n()
 const { categories, products } = await useCatalog()
 usePageHead({ title: t('shop.title'), description: t('shop.description') })
+const localePath = useLocalePath()
+useJsonLd([itemListLd(useRuntimeConfig().public.siteUrl, products.value, s => localePath(`/shop/${s}`))])
 </script>
 
 <template>

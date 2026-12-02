@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentBlock, Product } from '~/types/api'
+import type { ContentBlock, Product, ProductCard } from '~/types/api'
 import type { Selection } from '~/utils/pricing'
 import { useCart } from '~/stores/cart'
 
@@ -7,13 +7,17 @@ const route = useRoute()
 const localePath = useLocalePath()
 const money = useMoney()
 const slug = String(route.params.slug)
+// The audit has its own page; one URL per thing, so this card is not a duplicate of it.
+if (slug === AUDIT_SLUG) await navigateTo(localePath('/audit'), { redirectCode: 301 })
 
-const [{ data }, { data: oberigBlock }] = await Promise.all([
+const [product, { data: oberigBlock }] = await Promise.all([
   useApiFetch<Product>(`product:${slug}`, `/catalog/products/${slug}`),
   useApiFetch<ContentBlock[]>('oberig-product', '/content', { keys: 'oberig.product' }),
 ])
-if (!data.value) throw createError({ statusCode: 404 })
-const p = data.value
+const p = orFail(product)
+// Other products of the same category: links for people and crawlers (same request as the category page).
+const { data: siblings } = await useApiFetch<ProductCard[]>(`products:${p.categorySlug ?? 'all'}`, '/catalog/products', { category: p.categorySlug ?? undefined })
+const related = computed(() => (siblings.value ?? []).filter(x => x.slug !== p.slug && x.slug !== AUDIT_SLUG).slice(0, 3))
 
 // First value of every option preselected; the price follows the selection.
 const options = p.options.filter(o => o.values.length)
@@ -43,25 +47,18 @@ function addToCart() {
 }
 watch(selected, () => { added.value = false }, { deep: true })
 
-usePageHead({ title: p.seoTitle || p.name, description: p.seoDesc || p.shortDesc, image: p.images[0]?.url })
-const config = useRuntimeConfig()
-const ld = {
-  '@context': 'https://schema.org',
-  '@type': 'Product',
-  name: p.name,
-  sku: p.sku ?? undefined,
-  image: p.images.map(i => new URL(i.url, config.public.siteUrl).toString()),
-  description: p.shortDesc ?? undefined,
-  brand: { '@type': 'Brand', name: 'UA GREEN' },
-  offers: {
-    '@type': 'Offer',
-    price: p.price,
-    priceCurrency: 'UAH',
-    availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
-    url: new URL(route.path, config.public.siteUrl).toString(),
-  },
-}
-useHead({ script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(ld).replace(/</g, '\\u003c') }] })
+usePageHead({ title: p.seoTitle || p.name, description: p.seoDesc || p.shortDesc, image: p.images[0]?.url, locales: p.locales })
+const { t } = useI18n()
+const site = useRuntimeConfig().public.siteUrl
+useJsonLd([
+  productLd(site, p, route.path, price.value),
+  faqLd(faqFromHtml(p.faqHtml)),
+  breadcrumbLd(site, [
+    [t('shop.title'), localePath('/shop')],
+    ...(p.categorySlug ? [[p.categoryName!, localePath(`/shop/cat/${p.categorySlug}`)] as [string, string]] : []),
+    [p.name, route.path],
+  ]),
+])
 </script>
 
 <template>
@@ -99,6 +96,10 @@ useHead({ script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(ld).
       <ul class="files">
         <li v-for="f in p.files" :key="f.url"><a class="link" :href="f.url" target="_blank" rel="noopener">{{ f.title }}</a></li>
       </ul>
+    </section>
+    <section v-if="related.length" class="block">
+      <h2>{{ $t('shop.related') }}</h2>
+      <ProductList :products="related" heading="h3" />
     </section>
   </article>
 </template>

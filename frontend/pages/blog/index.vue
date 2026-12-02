@@ -7,12 +7,15 @@ const { t } = useI18n()
 const PAGE_SIZE = 12
 const page = computed(() => Math.max(1, Number(route.query.page) || 1))
 
-const { data } = await useApiFetch<Page<PostCard>>('blog', '/blog', { page, pageSize: PAGE_SIZE })
+const list = await useApiFetch<Page<PostCard>>('blog', '/blog', { page, pageSize: PAGE_SIZE })
+const { data } = list
+// An API outage is a 503; a page past the end is a 404, not an empty 200 (a soft 404).
+if (!orFail(list).items.length && page.value > 1) throw createError({ statusCode: 404 })
 const posts = computed(() => data.value?.items ?? [])
 const pages = computed(() => Math.ceil((data.value?.total ?? 0) / PAGE_SIZE))
 const pageLink = (n: number) => localePath({ path: '/blog', query: n > 1 ? { page: n } : {} })
 
-usePageHead({ title: t('blog.title') })
+usePageHead({ title: page.value > 1 ? `${t('blog.title')} — ${page.value}` : t('blog.title'), description: t('blog.description') })
 </script>
 
 <template>

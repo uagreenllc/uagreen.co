@@ -11,8 +11,11 @@ export interface ProductCard {
   image: string | null
   categorySlug: string | null
   categoryName: string | null
+  locales: string[]
+  updatedAt: string
 }
 
+/** `locales`, here and below: the languages the item has its own text in ("uk" always) — see usePageHead. */
 export interface Category {
   slug: string
   name: string
@@ -21,6 +24,7 @@ export interface Category {
   descriptionHtml: string | null
   seoTitle: string | null
   seoDesc: string | null
+  locales: string[]
 }
 
 export interface OptionValue { id: string; value: string; priceDelta: number }
@@ -48,6 +52,8 @@ export interface Product {
   seoDesc: string | null
   /** Shows the "Оберіг" monitoring block (turbines, not spare parts). */
   oberigMonitoring: boolean
+  locales: string[]
+  updatedAt: string
 }
 
 export interface PostCard {
@@ -58,6 +64,8 @@ export interface PostCard {
   author: string | null
   publishedAt: string
   noIndex: boolean
+  locales: string[]
+  updatedAt: string
 }
 
 export interface Post extends PostCard {
@@ -66,7 +74,6 @@ export interface Post extends PostCard {
   seoDesc: string | null
   keywords: string | null
   noFollow: boolean
-  updatedAt: string
 }
 
 export interface Vacancy {
@@ -81,6 +88,8 @@ export interface Vacancy {
   niceToHaveHtml: string | null
   conditionsHtml: string | null
   publishedAt: string
+  locales: string[]
+  updatedAt: string
 }
 
 export interface Page<T> {
@@ -95,6 +104,7 @@ export interface ContentBlock {
   lang: string
   title: string | null
   bodyHtml: string
+  locales?: string[]
 }
 
 export interface Review {

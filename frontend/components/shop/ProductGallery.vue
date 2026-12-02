@@ -9,7 +9,7 @@ const step = (d: number) => { current.value = (current.value + d + props.images.
 <template>
   <div class="gallery">
     <button v-if="main" type="button" class="zoom" :aria-label="`${$t('shop.zoom')}: ${main.alt || name}`" @click="dlg?.showModal()">
-      <img :src="main.url" :alt="main.alt || name" width="900" height="675" class="main">
+      <img :src="main.url" :alt="main.alt || name" width="900" height="675" class="main" fetchpriority="high">
     </button>
     <span v-else class="main blank" />
     <div v-if="images.length > 1" class="thumbs" role="tablist">

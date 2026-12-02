@@ -13,6 +13,7 @@
     "phones": "Phones",
     "emails": "Email",
     "legal": "Legal",
+    "catalog": "Catalogue",
     "terms": "Terms of use",
     "payment": "Payment and delivery",
     "rights": "© {year} UA GREEN",
@@ -72,7 +73,8 @@
     "empty": "No posts yet.",
     "prev": "Newer",
     "next": "Older",
-    "back": "All posts"
+    "back": "All posts",
+    "description": "UA GREEN articles on wind power: how to choose and install a wind turbine, how much it generates, news from the workshop."
   },
   "shop": {
     "title": "Shop",
@@ -89,6 +91,8 @@
     "specs": "Specifications",
     "faq": "FAQ",
     "files": "Documents",
+    "related": "More in this category",
+    "catDescription": "{name} from UA GREEN, a Ukrainian manufacturer: prices, specifications, delivery across Ukraine.",
     "price": "Price",
     "withOptions": "with selected options",
     "zoom": "Enlarge photo",
@@ -271,7 +275,7 @@
     },
     "auditAsk": "Want to check whether a wind turbine pays off at your place?",
     "cta": "Order an audit of my site",
-    "shop": "K5 in the shop — 295,000 ₴"
+    "shop": "K5 in the shop — {price}"
   },
   "audit": {
     "title": "Wind assessment on your site",

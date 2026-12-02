@@ -7,6 +7,8 @@ const localePath = useLocalePath()
 const money = useMoney()
 const { t, locale } = useI18n()
 usePageHead({ title: t('checkout.title') })
+// Nothing here for a search engine: a personal page.
+useSeoMeta({ robots: 'noindex, follow' })
 
 // Admin → Доставка: `delivery.<Method>.off` hides a method, `delivery.<Method>.note.<lang>` shows under it.
 const settings = useSettings()

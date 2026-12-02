@@ -7,20 +7,21 @@ using UaGreen.Site.Api.Infrastructure.Storage;
 namespace UaGreen.Site.Api.Features.Catalog;
 
 public sealed record CategoryDto(string Slug, string Name, string? Image, int ProductCount,
-    string? DescriptionHtml, string? SeoTitle, string? SeoDesc);
+    string? DescriptionHtml, string? SeoTitle, string? SeoDesc, string[] Locales);
 public sealed record ImageDto(string Url, string? Alt);
 public sealed record FileDto(string Url, string Title);
 public sealed record OptionValueDto(Guid Id, string Value, decimal PriceDelta);
 public sealed record OptionDto(Guid Id, string Name, IReadOnlyList<OptionValueDto> Values);
 public sealed record ProductCardDto(
     string Slug, string? Sku, string Name, string? ShortDesc, decimal Price, decimal? OldPrice,
-    bool InStock, bool IsFeatured, string? Image, string? CategorySlug, string? CategoryName);
+    bool InStock, bool IsFeatured, string? Image, string? CategorySlug, string? CategoryName,
+    string[] Locales, DateTime UpdatedAt);
 public sealed record ProductDto(
     string Slug, string? Sku, string Name, string? ShortDesc, decimal Price, decimal? OldPrice,
     bool InStock, bool IsFeatured, string? CategorySlug, string? CategoryName,
     string? DescriptionHtml, string? SpecsHtml, string? FaqHtml,
     IReadOnlyList<ImageDto> Images, IReadOnlyList<FileDto> Files, IReadOnlyList<OptionDto> Options,
-    string? SeoTitle, string? SeoDesc, Guid Id, bool OberigMonitoring);
+    string? SeoTitle, string? SeoDesc, Guid Id, bool OberigMonitoring, string[] Locales, DateTime UpdatedAt);
 
 public static class CatalogEndpoints
 {
@@ -38,7 +39,8 @@ public static class CatalogEndpoints
             return rows.Select(x => new CategoryDto(x.c.Slug, Lang.PickReq(x.c.NameUk, x.c.NameEn, l, x.c.NameCs),
                 x.c.ImageKey is null ? null : FileStorage.Url(x.c.ImageKey), x.Count,
                 Lang.Pick(x.c.DescriptionHtmlUk, x.c.DescriptionHtmlEn, l),
-                Lang.Pick(x.c.SeoTitleUk, x.c.SeoTitleEn, l), Lang.Pick(x.c.SeoDescUk, x.c.SeoDescEn, l)));
+                Lang.Pick(x.c.SeoTitleUk, x.c.SeoTitleEn, l), Lang.Pick(x.c.SeoDescUk, x.c.SeoDescEn, l),
+                Lang.Locales((x.c.NameUk, x.c.NameEn, x.c.NameCs), (x.c.DescriptionHtmlUk, x.c.DescriptionHtmlEn, null))));
         });
 
         g.MapGet("/products", async (string? lang, string? category, bool? featured, AppDbContext db, CancellationToken ct) =>
@@ -70,7 +72,8 @@ public static class CatalogEndpoints
                 p.Files.Select(f => new FileDto(FileStorage.Url(f.Key), f.Title)).ToList(),
                 p.Options.OrderBy(o => o.Sort).Select(o => new OptionDto(o.Id, Lang.PickReq(o.NameUk, o.NameEn, l, o.NameCs),
                     o.Values.OrderBy(v => v.Sort).Select(v => new OptionValueDto(v.Id, Lang.PickReq(v.ValueUk, v.ValueEn, l, v.ValueCs), v.PriceDelta)).ToList())).ToList(),
-                Lang.Pick(p.SeoTitleUk, p.SeoTitleEn, l, p.SeoTitleCs), Lang.Pick(p.SeoDescUk, p.SeoDescEn, l, p.SeoDescCs), p.Id, p.OberigMonitoring);
+                Lang.Pick(p.SeoTitleUk, p.SeoTitleEn, l, p.SeoTitleCs), Lang.Pick(p.SeoDescUk, p.SeoDescEn, l, p.SeoDescCs), p.Id, p.OberigMonitoring,
+                Locales(p), p.UpdatedAt);
         });
     }
 
@@ -78,5 +81,9 @@ public static class CatalogEndpoints
         p.Slug, p.Sku, Lang.PickReq(p.NameUk, p.NameEn, l, p.NameCs), Lang.Pick(p.ShortDescUk, p.ShortDescEn, l, p.ShortDescCs),
         p.Price, p.OldPrice, p.InStock, p.IsFeatured,
         p.Images.OrderBy(i => i.Sort).Select(i => FileStorage.Url(i.Key)).FirstOrDefault(),
-        p.Category?.Slug, p.Category is null ? null : Lang.PickReq(p.Category.NameUk, p.Category.NameEn, l, p.Category.NameCs));
+        p.Category?.Slug, p.Category is null ? null : Lang.PickReq(p.Category.NameUk, p.Category.NameEn, l, p.Category.NameCs),
+        Locales(p), p.UpdatedAt);
+
+    private static string[] Locales(Product p) => Lang.Locales(
+        (p.NameUk, p.NameEn, p.NameCs), (p.DescriptionHtmlUk, p.DescriptionHtmlEn, p.DescriptionHtmlCs));
 }

@@ -700,7 +700,10 @@ class _HtmlFieldState extends State<HtmlField> {
   Future<void> _image() async {
     _doc.keepSelection();
     final k = await uploadPicked(context, widget.f.folder!, 'image/*');
-    if (k != null) _doc.exec('insertHTML', '<img src="/media/$k" alt="">');
+    if (k == null || !mounted) return;
+    // Alt text is what search engines and screen readers read instead of the picture; empty = decorative.
+    final alt = (await ask(context, 'Опис зображення (alt)', 'Що на фото — для пошуку й незрячих'))?.trim() ?? '';
+    _doc.exec('insertHTML', '<img src="/media/$k" alt="${const HtmlEscape(HtmlEscapeMode.attribute).convert(alt)}">');
   }
 
   @override

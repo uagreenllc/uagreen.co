@@ -5,11 +5,11 @@ const route = useRoute()
 const localePath = useLocalePath()
 const slug = String(route.params.slug)
 
-const { data: post } = await useApiFetch<Post>(`post:${slug}`, `/blog/${slug}`)
-if (!post.value) throw createError({ statusCode: 404 })
-const p = post.value
+const p = orFail(await useApiFetch<Post>(`post:${slug}`, `/blog/${slug}`))
 
-usePageHead({ title: p.seoTitle || p.title, description: p.seoDesc || p.excerpt || excerpt(p.bodyHtml), image: p.cover })
+const description = p.seoDesc || p.excerpt || excerpt(p.bodyHtml)
+usePageHead({ title: p.seoTitle || p.title, description, image: p.cover, locales: p.locales })
+useSeoMeta({ ogType: 'article', articlePublishedTime: p.publishedAt, articleModifiedTime: p.updatedAt })
 const robots = [p.noIndex && 'noindex', p.noFollow && 'nofollow'].filter(Boolean).join(', ')
 useSeoMeta({ robots: robots || undefined, keywords: p.keywords || undefined })
 
@@ -19,18 +19,24 @@ const blogAuthor = settings.value?.['blog.author']
 const author = p.author || blogAuthor
 const avatar = author === blogAuthor ? settings.value?.['blog.author_avatar'] : undefined
 
-const config = useRuntimeConfig()
-const ld = {
-  '@context': 'https://schema.org',
-  '@type': 'BlogPosting',
-  headline: p.title,
-  datePublished: p.publishedAt,
-  dateModified: p.updatedAt,
-  author: p.author ? { '@type': 'Person', name: p.author } : { '@type': 'Organization', name: blogAuthor || 'UA GREEN' },
-  image: p.cover ? new URL(p.cover, config.public.siteUrl).toString() : undefined,
-  mainEntityOfPage: new URL(route.path, config.public.siteUrl).toString(),
-}
-useHead({ script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(ld).replace(/</g, '\\u003c') }] })
+const { t, locale } = useI18n()
+const site = useRuntimeConfig().public.siteUrl
+useJsonLd([
+  {
+    '@type': 'BlogPosting',
+    'headline': p.title,
+    description,
+    'inLanguage': locale.value,
+    'datePublished': p.publishedAt,
+    'dateModified': p.updatedAt,
+    // A post signed by a person keeps the person; the blog-wide author is the company.
+    'author': p.author ? { '@type': 'Person', 'name': p.author } : orgRef(site),
+    'publisher': orgRef(site),
+    'image': p.cover ? new URL(p.cover, site).toString() : undefined,
+    'mainEntityOfPage': new URL(route.path, site).toString(),
+  },
+  breadcrumbLd(site, [[t('blog.title'), localePath('/blog')], [p.title, route.path]]),
+])
 </script>
 
 <template>
@@ -40,7 +46,7 @@ useHead({ script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(ld).
       <span v-if="author" class="author">·<img v-if="avatar" :src="avatar" alt="" width="24" height="24">{{ author }}</span>
     </p>
     <h1>{{ p.title }}</h1>
-    <img v-if="p.cover" :src="p.cover" :alt="p.title" width="1200" height="675" class="cover">
+    <img v-if="p.cover" :src="p.cover" :alt="p.title" width="1200" height="675" class="cover" fetchpriority="high">
     <div class="prose" v-html="p.bodyHtml" />
     <p class="back"><NuxtLink class="link" :to="localePath('/blog')">{{ $t('blog.back') }}</NuxtLink></p>
   </article>
