@@ -31,7 +31,8 @@ export default defineNuxtConfig({
   site: { url: siteUrl },
   sitemap: {
     sources: ['/_sitemap/urls'],
-    exclude: ['', '/en', '/cs'].flatMap(p => [`${p}/cart`, `${p}/checkout`, `${p}/order/**`]),
+    // Pages with <meta robots noindex>: the cart, the checkout, orders and the audit forms.
+    exclude: ['', '/en', '/cs'].flatMap(p => [`${p}/cart`, `${p}/checkout`, `${p}/order/**`, `${p}/audit/book`, `${p}/audit/consultation`]),
   },
   // Dev only: the browser talks to the API and its static media through the Nuxt dev server.
   // Nitro honours `proxy` here (verified), Nuxt's typed subset of route rules just omits it.
@@ -52,6 +53,7 @@ export default defineNuxtConfig({
       meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
       // Icons copied from the original uagreen.co (Weblium) site.
       link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '32x32' }, // browsers and crawlers also ask for /favicon.ico unprompted
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
         { rel: 'icon', type: 'image/png', sizes: '96x96', href: '/favicon-96x96.png' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },

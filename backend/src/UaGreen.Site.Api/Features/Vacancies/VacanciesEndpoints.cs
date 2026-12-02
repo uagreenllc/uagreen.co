@@ -8,7 +8,7 @@ namespace UaGreen.Site.Api.Features.Vacancies;
 public sealed record VacancyDto(
     string Slug, string Title, string Department, string EmploymentType, string City,
     string? Experience, string? Language, string? RequirementsHtml, string? NiceToHaveHtml, string? ConditionsHtml,
-    DateTime PublishedAt);
+    DateTime PublishedAt, string[] Locales, DateTime UpdatedAt);
 
 public static class VacanciesEndpoints
 {
@@ -38,5 +38,6 @@ public static class VacanciesEndpoints
         Lang.Pick(v.RequirementsHtmlUk, v.RequirementsHtmlEn, l, v.RequirementsHtmlCs),
         Lang.Pick(v.NiceToHaveHtmlUk, v.NiceToHaveHtmlEn, l, v.NiceToHaveHtmlCs),
         Lang.Pick(v.ConditionsHtmlUk, v.ConditionsHtmlEn, l, v.ConditionsHtmlCs),
-        v.PublishedAt);
+        v.PublishedAt,
+        Lang.Locales((v.TitleUk, v.TitleEn, v.TitleCs), (v.RequirementsHtmlUk, v.RequirementsHtmlEn, v.RequirementsHtmlCs)), v.UpdatedAt);
 }

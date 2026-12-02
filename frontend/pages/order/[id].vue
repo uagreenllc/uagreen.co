@@ -18,6 +18,8 @@ const order = ref<Order>(data.value)
 watch(data, (v) => { if (v) order.value = v })
 
 usePageHead({ title: t('order.title', { n: order.value.number }) })
+// Nothing here for a search engine: a personal page.
+useSeoMeta({ robots: 'noindex, follow' })
 
 // The API re-reads monobank while the order waits; poll for up to 16 minutes (pay in parts gives the client 15).
 onMounted(() => {

@@ -2,7 +2,8 @@
 import type { ProductCard } from '~/types/api'
 
 // Rows, not a card grid: photo left, name / short description / price right.
-defineProps<{ products: ProductCard[] }>()
+// `heading`: h2 under a page's h1, h3 inside a section that has its own h2.
+withDefaults(defineProps<{ products: ProductCard[], heading?: 'h2' | 'h3' }>(), { heading: 'h2' })
 const localePath = useLocalePath()
 const money = useMoney()
 </script>
@@ -14,7 +15,7 @@ const money = useMoney()
         <img v-if="p.image" :src="p.image" :alt="p.name" width="440" height="330" loading="lazy">
         <span v-else class="blank" />
         <span class="text">
-          <span class="name">{{ p.name }}</span>
+          <component :is="heading" class="name">{{ p.name }}</component>
           <span v-if="p.shortDesc" class="desc">{{ p.shortDesc }}</span>
           <span class="price">
             {{ money(p.price) }}
@@ -34,7 +35,7 @@ const money = useMoney()
 .list a { display: grid; grid-template-columns: 280px 1fr; gap: 32px; align-items: center; padding: 24px 0; text-decoration: none; }
 .list img, .blank { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--surface); }
 .text { display: grid; gap: 6px; align-content: center; }
-.name { font-weight: 500; font-size: clamp(20px, 2vw, 26px); line-height: 1.25; text-wrap: balance; }
+.name { margin: 0; font-weight: 500; font-size: clamp(20px, 2vw, 26px); line-height: 1.25; text-wrap: balance; }
 .list a:hover .name { color: var(--green); }
 .desc { color: var(--ink-2); max-width: 56ch; }
 .price { font-size: 20px; font-weight: 600; margin-top: 6px; }
