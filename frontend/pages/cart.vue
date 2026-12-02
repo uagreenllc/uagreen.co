@@ -6,6 +6,8 @@ const localePath = useLocalePath()
 const money = useMoney()
 const { t } = useI18n()
 usePageHead({ title: t('cart.title') })
+// Nothing here for a search engine: a personal page.
+useSeoMeta({ robots: 'noindex, follow' })
 </script>
 
 <template>

@@ -8,6 +8,15 @@ export function apiUrl(path: string): string {
 }
 
 /**
+ * Data a page cannot render without. 404 only when the API itself said "not found"; a timeout or a 5xx
+ * is a 503, so a crawler retries later instead of dropping the URL from the index.
+ */
+export function orFail<T>(r: { data: Ref<T | null>, error: Ref<{ statusCode?: number } | null | undefined> }): T {
+  if (r.data.value != null) return r.data.value
+  throw createError({ statusCode: !r.error.value || r.error.value.statusCode === 404 ? 404 : 503, fatal: true })
+}
+
+/**
  * GET from the public API in the current locale. Never throws into render:
  * on any failure `data` is null and the section that needed it renders nothing.
  * Ref/getter query values are watched, so `?page=` navigation refetches.

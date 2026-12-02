@@ -13,6 +13,7 @@
     "phones": "Telefony",
     "emails": "E-mail",
     "legal": "Právní informace",
+    "catalog": "Katalog",
     "terms": "Podmínky užívání",
     "payment": "Platba a doprava",
     "rights": "© {year} UA GREEN",
@@ -72,7 +73,8 @@
     "empty": "Zatím tu nejsou žádné příspěvky.",
     "prev": "Novější",
     "next": "Starší",
-    "back": "Všechny příspěvky"
+    "back": "Všechny příspěvky",
+    "description": "Články UA GREEN o větrné energii: jak vybrat a postavit větrnou turbínu, kolik vyrobí, novinky z výroby."
   },
   "shop": {
     "title": "Obchod",
@@ -89,6 +91,8 @@
     "specs": "Technické parametry",
     "faq": "Časté dotazy",
     "files": "Dokumenty",
+    "related": "Další v této kategorii",
+    "catDescription": "{name} od ukrajinského výrobce UA GREEN: ceny, parametry, doprava po Ukrajině.",
     "price": "Cena",
     "withOptions": "se zvolenými možnostmi",
     "zoom": "Zvětšit fotografii",
@@ -271,7 +275,7 @@
     },
     "auditAsk": "Chcete zjistit, zda se vám u vás větrná elektrárna vyplatí?",
     "cta": "Objednat audit mého pozemku",
-    "shop": "K5 v obchodě — 295 000 ₴"
+    "shop": "K5 v obchodě — {price}"
   },
   "audit": {
     "title": "Audit větru na pozemku",

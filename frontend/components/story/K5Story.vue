@@ -8,6 +8,8 @@ import { buildTimeline, type SceneRefs, type Story } from './timeline'
 const { t, tm, rt } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
+// Catalogue price of the K5, formatted ("295 000 ₴"): the story links to the shop with it.
+defineProps<{ price: string }>()
 
 type Fact = { v: string; l: string }
 const steps = computed(() => [1, 2, 3, 4, 5].map(i => ({
@@ -136,7 +138,7 @@ const goTo = (i: number) => story?.goTo(i)
           <div v-if="i === 4" class="cta">
             <p class="ask">{{ $t('story.auditAsk') }}</p>
             <NuxtLink class="btn" :to="localePath('/audit')">{{ $t('story.cta') }}</NuxtLink>
-            <NuxtLink class="link" :to="localePath('/shop/k5v1')">{{ $t('story.shop') }}</NuxtLink>
+            <NuxtLink class="link" :to="localePath('/shop/k5v1')">{{ $t('story.shop', { price }) }}</NuxtLink>
           </div>
         </div>
       </div>

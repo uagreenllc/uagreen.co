@@ -5,6 +5,8 @@ const localePath = useLocalePath()
 const money = useMoney()
 const { t, locale } = useI18n()
 usePageHead({ title: t('audit.bookTitle') })
+// A form, not content: /audit is the page to find.
+useSeoMeta({ robots: 'noindex, follow' })
 
 const { data: slots } = await useApiFetch<AuditSlots>('audit-slots', '/audit/slots')
 const hasDates = computed(() => !!slots.value && !slots.value.unavailable && slots.value.dates.length > 0)

@@ -25,7 +25,19 @@ const sections = computed(() => (v ? [
   ['vacancies.conditions', v.conditionsHtml],
 ] : []).filter(([, html]) => html) as [string, string][])
 
-if (v) usePageHead({ title: v.title, description: excerpt(v.requirementsHtml) })
+if (v) {
+  usePageHead({ title: v.title, description: excerpt(v.requirementsHtml), locales: v.locales })
+  const site = useRuntimeConfig().public.siteUrl
+  useJsonLd([{
+    '@type': 'JobPosting',
+    'title': v.title,
+    'description': sections.value.map(([, html]) => html).join(''),
+    'datePosted': v.publishedAt,
+    'hiringOrganization': { ...orgRef(site), '@type': 'Organization', 'name': 'UA GREEN', 'sameAs': site },
+    'jobLocation': { '@type': 'Place', 'address': { '@type': 'PostalAddress', 'addressLocality': v.city, 'addressCountry': 'UA' } },
+    'directApply': true,
+  }])
+}
 </script>
 
 <template>

@@ -15,6 +15,17 @@ public static class Lang
          : lang != "uk" && !string.IsNullOrWhiteSpace(en) ? en : uk;
 
     public static string PickReq(string uk, string? en, string lang, string? cs = null) => Pick(uk, en, lang, cs) ?? uk;
+
+    /// Languages a page really exists in (not a fallback): every field that has UK text has its own EN / CS text.
+    /// The site keeps untranslated pages out of the index, the sitemap and hreflang.
+    public static string[] Locales(params (string? Uk, string? En, string? Cs)[] fields)
+    {
+        static bool Has(string? s) => !string.IsNullOrWhiteSpace(s);
+        var l = new List<string> { "uk" };
+        if (fields.All(f => !Has(f.Uk) || Has(f.En))) l.Add("en");
+        if (fields.All(f => !Has(f.Uk) || Has(f.Cs))) l.Add("cs");
+        return [.. l];
+    }
 }
 
 /// Shared paging shape for public lists.

@@ -3,17 +3,7 @@
 const props = defineProps<{ price: string }>()
 const { tm, rt } = useI18n()
 const items = computed(() => (tm('home.faq.items') as { q: string; a: string }[]).map(i => ({ q: rt(i.q), a: rt(i.a, { price: props.price }) })))
-useHead(() => ({
-  script: [{
-    key: 'faq-ld',
-    type: 'application/ld+json',
-    innerHTML: JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: items.value.map(i => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })),
-    }).replace(/</g, '\\u003c'),
-  }],
-}))
+useJsonLd(() => [faqLd(items.value)])
 </script>
 
 <template>

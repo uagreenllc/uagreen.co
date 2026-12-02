@@ -4,10 +4,10 @@ import type { Product } from '~/types/api'
 const localePath = useLocalePath()
 const money = useMoney()
 const { t } = useI18n()
-const { data } = await useApiFetch<Product>('audit-product', '/catalog/products/audit-vitrovih-resursiv')
-if (!data.value) throw createError({ statusCode: 404 })
-const p = data.value
-usePageHead({ title: t('audit.title'), description: p.shortDesc ?? undefined })
+const p = orFail(await useApiFetch<Product>('audit-product', `/catalog/products/${AUDIT_SLUG}`))
+usePageHead({ title: t('audit.title'), description: p.shortDesc || excerpt(p.seoDesc), image: p.images[0]?.url, locales: p.locales })
+const site = useRuntimeConfig().public.siteUrl
+useJsonLd([productLd(site, p, localePath('/audit'), p.price), faqLd(faqFromHtml(p.faqHtml))])
 </script>
 
 <template>

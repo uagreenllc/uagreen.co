@@ -5,9 +5,10 @@ using UaGreen.Site.Api.Infrastructure.Storage;
 
 namespace UaGreen.Site.Api.Features.Blog;
 
-public sealed record PostCardDto(string Slug, string Title, string? Excerpt, string? Cover, string? Author, DateTime PublishedAt, bool NoIndex);
+public sealed record PostCardDto(string Slug, string Title, string? Excerpt, string? Cover, string? Author, DateTime PublishedAt, bool NoIndex,
+    string[] Locales, DateTime UpdatedAt);
 public sealed record PostDto(string Slug, string Title, string? Excerpt, string? Cover, string? Author, DateTime PublishedAt,
-    string BodyHtml, string? SeoTitle, string? SeoDesc, string? Keywords, bool NoIndex, bool NoFollow, DateTime UpdatedAt);
+    string BodyHtml, string? SeoTitle, string? SeoDesc, string? Keywords, bool NoIndex, bool NoFollow, DateTime UpdatedAt, string[] Locales);
 
 public static class BlogEndpoints
 {
@@ -25,7 +26,8 @@ public static class BlogEndpoints
             var rows = await q.OrderByDescending(p => p.PublishedAt).Skip((pn - 1) * ps).Take(ps).ToListAsync(ct);
             return new Page<PostCardDto>(rows.Select(p => new PostCardDto(
                 p.Slug, Lang.PickReq(p.TitleUk, p.TitleEn, l, p.TitleCs), Lang.Pick(p.ExcerptUk, p.ExcerptEn, l, p.ExcerptCs),
-                p.CoverKey is null ? null : FileStorage.Url(p.CoverKey), p.Author, p.PublishedAt, p.NoIndex)).ToList(), total, pn, ps);
+                p.CoverKey is null ? null : FileStorage.Url(p.CoverKey), p.Author, p.PublishedAt, p.NoIndex,
+                Locales(p), p.UpdatedAt)).ToList(), total, pn, ps);
         });
 
         g.MapGet("/{slug}", async (string slug, string? lang, AppDbContext db, CancellationToken ct) =>
@@ -37,7 +39,9 @@ public static class BlogEndpoints
                 p.CoverKey is null ? null : FileStorage.Url(p.CoverKey), p.Author, p.PublishedAt,
                 SafeHtml.Of(Lang.PickReq(p.BodyHtmlUk, p.BodyHtmlEn, l, p.BodyHtmlCs)),
                 Lang.Pick(p.SeoTitleUk, p.SeoTitleEn, l, p.SeoTitleCs), Lang.Pick(p.SeoDescUk, p.SeoDescEn, l, p.SeoDescCs),
-                Lang.Pick(p.SeoKeywordsUk, p.SeoKeywordsEn, l, p.SeoKeywordsCs), p.NoIndex, p.NoFollow, p.UpdatedAt);
+                Lang.Pick(p.SeoKeywordsUk, p.SeoKeywordsEn, l, p.SeoKeywordsCs), p.NoIndex, p.NoFollow, p.UpdatedAt, Locales(p));
         });
     }
+
+    private static string[] Locales(Domain.BlogPost p) => Lang.Locales((p.TitleUk, p.TitleEn, p.TitleCs), (p.BodyHtmlUk, p.BodyHtmlEn, p.BodyHtmlCs));
 }

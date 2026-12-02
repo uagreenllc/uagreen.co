@@ -2,6 +2,8 @@
 const { t } = useI18n()
 const localePath = useLocalePath()
 usePageHead({ title: t('audit.consultTitle') })
+// A form, not content: /audit is the page to find.
+useSeoMeta({ robots: 'noindex, follow' })
 
 const f = reactive({ phone: '', website: '', captcha: '' })
 const captchaEl = ref<{ reset(): void }>()

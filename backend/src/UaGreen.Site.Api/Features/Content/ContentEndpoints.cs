@@ -8,7 +8,8 @@ using UaGreen.Site.Api.Infrastructure.Storage;
 
 namespace UaGreen.Site.Api.Features.Content;
 
-public sealed record ContentDto(string Key, string Lang, string? Title, string BodyHtml);
+/// Locales: langs this key has its own row in (public endpoints only).
+public sealed record ContentDto(string Key, string Lang, string? Title, string BodyHtml, string[]? Locales = null);
 public sealed record ReviewDto(string? Photo, string Text, string Author);
 public sealed record RedirectDto(string From, string To);
 
@@ -24,21 +25,22 @@ public static class ContentEndpoints
         {
             var chain = Lang.Chain(Lang.Norm(lang));
             var wanted = (keys ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var q = db.Content.AsNoTracking().Where(c => chain.Contains(c.Lang));
+            var q = db.Content.AsNoTracking();
             if (wanted.Length > 0) q = q.Where(c => wanted.Contains(c.Key));
             var rows = await q.ToListAsync(ct);
             // Per key, the best lang in the chain (CS → EN → UK).
             return rows.GroupBy(c => c.Key)
-                .Select(grp => grp.MinBy(c => Array.IndexOf(chain, c.Lang))!)
-                .Select(c => new ContentDto(c.Key, c.Lang, c.Title, SafeHtml.Of(c.BodyHtml)));
+                .Select(grp => (All: grp, Best: grp.Where(c => chain.Contains(c.Lang)).MinBy(c => Array.IndexOf(chain, c.Lang))))
+                .Where(x => x.Best is not null)
+                .Select(x => new ContentDto(x.Best!.Key, x.Best.Lang, x.Best.Title, SafeHtml.Of(x.Best.BodyHtml), [.. x.All.Select(c => c.Lang)]));
         });
 
         g.MapGet("/content/{key}", async (string key, string? lang, AppDbContext db, CancellationToken ct) =>
         {
             var chain = Lang.Chain(Lang.Norm(lang));
-            var rows = await db.Content.AsNoTracking().Where(x => x.Key == key && chain.Contains(x.Lang)).ToListAsync(ct);
-            var c = rows.MinBy(x => Array.IndexOf(chain, x.Lang)) ?? throw ProblemException.NotFound("Content not found");
-            return new ContentDto(c.Key, c.Lang, c.Title, SafeHtml.Of(c.BodyHtml));
+            var rows = await db.Content.AsNoTracking().Where(x => x.Key == key).ToListAsync(ct);
+            var c = rows.Where(x => chain.Contains(x.Lang)).MinBy(x => Array.IndexOf(chain, x.Lang)) ?? throw ProblemException.NotFound("Content not found");
+            return new ContentDto(c.Key, c.Lang, c.Title, SafeHtml.Of(c.BodyHtml), [.. rows.Select(x => x.Lang)]);
         });
 
         g.MapGet("/reviews", async (string? lang, AppDbContext db, CancellationToken ct) =>
