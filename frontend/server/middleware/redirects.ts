@@ -18,5 +18,6 @@ export default defineEventHandler(async (event) => {
     }
   }
   const to = matchRedirect(path, table)
-  if (to) return sendRedirect(event, to, 301)
+  // Same-site only (the API validates too; this also covers rows saved before it did).
+  if (to && /^\/(?![/\\])/.test(to) && !/[\x00-\x1f]/.test(to)) return sendRedirect(event, to, 301)
 })

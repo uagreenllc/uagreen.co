@@ -30,7 +30,7 @@ public static class ContentEndpoints
             // Per key, the best lang in the chain (CS → EN → UK).
             return rows.GroupBy(c => c.Key)
                 .Select(grp => grp.MinBy(c => Array.IndexOf(chain, c.Lang))!)
-                .Select(c => new ContentDto(c.Key, c.Lang, c.Title, c.BodyHtml));
+                .Select(c => new ContentDto(c.Key, c.Lang, c.Title, SafeHtml.Of(c.BodyHtml)));
         });
 
         g.MapGet("/content/{key}", async (string key, string? lang, AppDbContext db, CancellationToken ct) =>
@@ -38,7 +38,7 @@ public static class ContentEndpoints
             var chain = Lang.Chain(Lang.Norm(lang));
             var rows = await db.Content.AsNoTracking().Where(x => x.Key == key && chain.Contains(x.Lang)).ToListAsync(ct);
             var c = rows.MinBy(x => Array.IndexOf(chain, x.Lang)) ?? throw ProblemException.NotFound("Content not found");
-            return new ContentDto(c.Key, c.Lang, c.Title, c.BodyHtml);
+            return new ContentDto(c.Key, c.Lang, c.Title, SafeHtml.Of(c.BodyHtml));
         });
 
         g.MapGet("/reviews", async (string? lang, AppDbContext db, CancellationToken ct) =>

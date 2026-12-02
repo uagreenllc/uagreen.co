@@ -22,10 +22,14 @@ public sealed class PaymentSync(
     /// What an order page may spend on the bank: the page itself gives the API 4 s.
     public static readonly TimeSpan PageBudget = TimeSpan.FromSeconds(2.5);
 
-    // ponytail: one global lock and one in-process booking guard — the API runs as a single instance;
-    // use a row version and a booking queue if it ever scales out.
-    private static readonly SemaphoreSlim Gate = new(1, 1);
+    // ponytail: in-process locks and booking guard — the API runs as a single instance; use a row version
+    // and a booking queue if it ever scales out. Per order, not global: the webhook is anonymous, and anyone
+    // with an order of their own could otherwise hold one global lock across slow bank reads and starve real
+    // webhooks. One small semaphore per order touched since start, never removed — fine at this shop's volume.
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> Gates = new();
     private static readonly ConcurrentDictionary<Guid, byte> Booking = new();
+
+    internal static SemaphoreSlim GateFor(Guid orderId) => Gates.GetOrAdd(orderId, _ => new SemaphoreSlim(1, 1));
 
     /// Reads the bank state and applies it. `invoiceId` (card webhooks) names the invoice the bank called about,
     /// which may be an older one of this order. `ct` bounds only the wait and the bank read: once the bank has
@@ -34,7 +38,8 @@ public sealed class PaymentSync(
     public async Task RefreshAsync(Order o, CancellationToken ct, string? invoiceId = null)
     {
         var notice = PayNotice.None;
-        await Gate.WaitAsync(ct);
+        var gate = GateFor(o.Id);
+        await gate.WaitAsync(ct);
         try
         {
             await db.Entry(o).ReloadAsync(ct); // a parallel webhook / page refresh may have applied it already
@@ -58,7 +63,7 @@ public sealed class PaymentSync(
         }
         finally
         {
-            Gate.Release();
+            gate.Release();
         }
 
         if (notice == PayNotice.AmountMismatch)

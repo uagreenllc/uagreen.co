@@ -151,7 +151,7 @@ public static class AdminContentEndpoints
         {
             var from = Path(req.From);
             var to = (req.To ?? "").Trim();
-            if (!from.StartsWith('/') || !to.StartsWith('/')) throw ProblemException.BadRequest("Обидві адреси мають починатися з /");
+            if (!IsLocalPath(from) || !IsLocalPath(to)) throw ProblemException.BadRequest("Обидві адреси мають починатися з / (адреси інших сайтів не дозволені)");
             if (from == Path(to)) throw ProblemException.BadRequest("Адреса не може вести сама на себе");
             if (await db.Redirects.AnyAsync(r => r.FromPath == Path(to), ct)) throw ProblemException.BadRequest($"{to} сам є редиректом — вкажіть кінцеву адресу");
             if (req.Original is { } orig && Path(orig) != from) await db.Redirects.Where(r => r.FromPath == Path(orig)).ExecuteDeleteAsync(ct);
@@ -174,7 +174,7 @@ public static class AdminContentEndpoints
         g.MapPut("/redirects", async (List<RedirectDto> req, AppDbContext db, IOutputCacheStore cache, CancellationToken ct) =>
         {
             foreach (var r in req)
-                if (!r.From.StartsWith('/') || !r.To.StartsWith('/') || r.From == r.To)
+                if (!IsLocalPath(r.From) || !IsLocalPath(r.To) || r.From == r.To)
                     throw ProblemException.BadRequest($"Bad redirect: {r.From} -> {r.To}");
             await db.Redirects.ExecuteDeleteAsync(ct);
             db.Redirects.AddRange(req.DistinctBy(r => r.From).Select(r => new Redirect { FromPath = r.From.TrimEnd('/'), ToPath = r.To }));
@@ -183,6 +183,11 @@ public static class AdminContentEndpoints
             return Results.Ok(req.Count);
         });
     }
+
+    /// A path on this site. "//evil.com" and "/\evil.com" are protocol-relative to browsers, and
+    /// they drop tabs/newlines from URLs ("/\t/evil.com" → "//evil.com") — all open redirects.
+    public static bool IsLocalPath(string? p) =>
+        p is not null && p.StartsWith('/') && !p.StartsWith("//") && !p.StartsWith("/\\") && !p.Any(char.IsControl);
 
     private static string Path(string? p)
     {
