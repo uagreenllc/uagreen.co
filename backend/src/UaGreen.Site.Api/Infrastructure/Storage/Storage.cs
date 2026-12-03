@@ -65,8 +65,44 @@ public sealed class FileStorage
     public async Task<string> SaveAsync(string folder, string contentType, Stream content, CancellationToken ct)
     {
         var key = NewKey(folder, contentType);
+        if (ImageShrink.Handles(contentType))
+        {
+            using var buf = new MemoryStream();
+            await content.CopyToAsync(buf, ct);
+            var bytes = buf.ToArray();
+            content = new MemoryStream(ImageShrink.Shrink(bytes) ?? bytes);
+        }
         await PutAsync(key, content, contentType, ct);
         return key;
+    }
+
+    /// Shrink the oversized images already in the media root (imported files, uploads from
+    /// before the shrink), parking each original under the private root first. Reads only the
+    /// header of a file that already fits, so it is cheap to run on every boot.
+    public int ShrinkExisting(ILogger log, CancellationToken ct)
+    {
+        var done = 0;
+        foreach (var path in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+        {
+            if (ct.IsCancellationRequested) break;
+            if (!ImageShrink.Handles(ContentTypeFor(path)) && !path.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)) continue;
+            try
+            {
+                var bytes = File.ReadAllBytes(path);
+                if (ImageShrink.Shrink(bytes) is not { } small) continue;
+                var backup = Path.Combine(_private, "originals", Path.GetRelativePath(_root, path));
+                Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+                if (!File.Exists(backup)) File.Copy(path, backup);
+                File.WriteAllBytes(path, small);
+                done++;
+                log.LogInformation("Media: {File} {Before} → {After} KB", Path.GetRelativePath(_root, path), bytes.Length / 1024, small.Length / 1024);
+            }
+            catch (Exception ex)
+            {
+                log.LogWarning(ex, "Media: could not shrink {File}", path);
+            }
+        }
+        return done;
     }
 
     /// Write at an exact key (the Weblium import keeps the original file names).

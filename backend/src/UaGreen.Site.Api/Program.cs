@@ -134,6 +134,10 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 
 var app = builder.Build();
 
+// Off the startup path: the first run decodes every phone photo (~100 MB each, one at a time).
+app.Lifetime.ApplicationStarted.Register(() => Task.Run(() =>
+    app.Services.GetRequiredService<FileStorage>().ShrinkExisting(app.Logger, app.Lifetime.ApplicationStopping)));
+
 await using (var scope = app.Services.CreateAsyncScope())
 {
     // Single instance, no migration job, runtime image has no `dotnet ef`: migrate on boot.
