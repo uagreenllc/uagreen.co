@@ -76,6 +76,14 @@ UPDATE content SET body_html = body_html || $c$<h3>Warranty and returns</h3><p>E
   WHERE key = 'page.oplata' AND lang = 'en' AND body_html NOT ILIKE $c$%warranty%$c$;
 
 -- ── Pages: what contradicts the checkout ────────────────────────────────────────────────────────────
+-- One lead time for the 5 kW station: built and delivered in 2–3 months (the pages said 3–5 and 3–6).
+UPDATE content SET body_html = replace(body_html, $c$Доставка станцій на 5кВт може зайняти 3-5 місяців так як наразі спостерігається підвищний попит.$c$, $c$Станцію К5 на 5 кВт виготовляємо і доставляємо за 2–3 місяці.$c$) WHERE key = 'page.contacts' AND lang = 'uk';
+UPDATE content SET body_html = replace(body_html, $c$Delivery of 5 kW wind power systems may take 3 to 5 months due to currently high demand.$c$, $c$The 5 kW K5 station is built and delivered within 2 to 3 months.$c$) WHERE key = 'page.contacts' AND lang = 'en';
+UPDATE content SET body_html = replace(body_html, $c$Dodání větrných elektráren o výkonu 5 kW může kvůli aktuálně vysoké poptávce trvat 3 až 5 měsíců.$c$, $c$Elektrárnu K5 o výkonu 5 kW vyrobíme a doručíme do 2 až 3 měsíců.$c$) WHERE key = 'page.contacts' AND lang = 'cs';
+UPDATE content SET body_html = replace(body_html, $c$від 3 до 6 місяців$c$, $c$від 2 до 3 місяців$c$) WHERE key = 'home.faq' AND lang = 'uk';
+UPDATE content SET body_html = replace(body_html, $c$3 to 6 months$c$, $c$2 to 3 months$c$) WHERE key = 'home.faq' AND lang = 'en';
+UPDATE content SET body_html = replace(body_html, $c$3 až 6 měsíců$c$, $c$2 až 3 měsíců$c$) WHERE key = 'home.faq' AND lang = 'cs';
+
 -- PayPal is not a payment method of the checkout.
 UPDATE content SET body_html = replace(body_html, $c$, а також PayPal, Apple Pay і Google Pay$c$, $c$, а також Apple Pay і Google Pay$c$) WHERE key = 'page.contacts' AND lang = 'uk';
 UPDATE content SET body_html = replace(body_html, $c$, as well as PayPal, Apple Pay, and Google Pay$c$, $c$, as well as Apple Pay and Google Pay$c$) WHERE key = 'page.contacts' AND lang = 'en';
