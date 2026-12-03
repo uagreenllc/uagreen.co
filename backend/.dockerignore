@@ -1,0 +1,4 @@
+**/bin
+**/obj
+# Local dev media and CVs (Storage root in Development) — never into an image.
+src/UaGreen.Site.Api/data

@@ -32,7 +32,10 @@ public static class OrdersEndpoints
     {
         app.MapPost("/api/orders", CreateAsync).AllowAnonymous().RequireRateLimiting(RateLimitingExtensions.Forms);
 
-        // Public status page (redirectUrl). The Guid is the only secret; no customer data is returned.
+        // Public status page (redirectUrl). The Guid (random, unguessable) is the only secret. Returned
+        // customer data is limited to the audit address the page confirms back to its owner — add
+        // nothing more personal here. ponytail: no rate limit — SSR calls come from the Nuxt
+        // container's IP (one bucket for every visitor); add one if SSR ever forwards the client IP.
         // Re-reads the bank state while the order waits for it (the bank cannot call back to every environment).
         app.MapGet("/api/orders/{id:guid}", async (Guid id, AppDbContext db, PaymentSync sync, CancellationToken ct) =>
         {

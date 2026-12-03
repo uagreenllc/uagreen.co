@@ -13,7 +13,7 @@ const phones = computed(() => splitList(settings.value?.phones))
 const emails = computed(() => splitList(settings.value?.emails))
 const socials = computed(() =>
   (['instagram', 'tiktok', 'linkedin', 'youtube'] as const)
-    .map(name => ({ name, url: settings.value?.[`socials.${name}`] }))
+    .map(name => ({ name, url: httpUrl(settings.value?.[`socials.${name}`]) }))
     .filter(s => s.url),
 )
 </script>

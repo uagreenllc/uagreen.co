@@ -38,7 +38,7 @@ public static class CatalogEndpoints
                 .ToListAsync(ct);
             return rows.Select(x => new CategoryDto(x.c.Slug, Lang.PickReq(x.c.NameUk, x.c.NameEn, l, x.c.NameCs),
                 x.c.ImageKey is null ? null : FileStorage.Url(x.c.ImageKey), x.Count,
-                Lang.Pick(x.c.DescriptionHtmlUk, x.c.DescriptionHtmlEn, l),
+                SafeHtml.Of(Lang.Pick(x.c.DescriptionHtmlUk, x.c.DescriptionHtmlEn, l)),
                 Lang.Pick(x.c.SeoTitleUk, x.c.SeoTitleEn, l), Lang.Pick(x.c.SeoDescUk, x.c.SeoDescEn, l),
                 // The name decides: the page is a product list, and the description has no CS column (CS reads the EN one).
                 Lang.Locales((x.c.NameUk, x.c.NameEn, x.c.NameCs))));
@@ -66,9 +66,9 @@ public static class CatalogEndpoints
                 p.Slug, p.Sku, Lang.PickReq(p.NameUk, p.NameEn, l, p.NameCs), Lang.Pick(p.ShortDescUk, p.ShortDescEn, l, p.ShortDescCs),
                 p.Price, p.OldPrice, p.InStock, p.IsFeatured, p.Category?.Slug,
                 p.Category is null ? null : Lang.PickReq(p.Category.NameUk, p.Category.NameEn, l, p.Category.NameCs),
-                Lang.Pick(p.DescriptionHtmlUk, p.DescriptionHtmlEn, l, p.DescriptionHtmlCs),
-                Lang.Pick(p.SpecsHtmlUk, p.SpecsHtmlEn, l, p.SpecsHtmlCs),
-                Lang.Pick(p.FaqHtmlUk, p.FaqHtmlEn, l, p.FaqHtmlCs),
+                SafeHtml.Of(Lang.Pick(p.DescriptionHtmlUk, p.DescriptionHtmlEn, l, p.DescriptionHtmlCs)),
+                SafeHtml.Of(Lang.Pick(p.SpecsHtmlUk, p.SpecsHtmlEn, l, p.SpecsHtmlCs)),
+                SafeHtml.Of(Lang.Pick(p.FaqHtmlUk, p.FaqHtmlEn, l, p.FaqHtmlCs)),
                 p.Images.OrderBy(i => i.Sort).Select(i => new ImageDto(FileStorage.Url(i.Key), i.Alt)).ToList(),
                 p.Files.Select(f => new FileDto(FileStorage.Url(f.Key), f.Title)).ToList(),
                 p.Options.OrderBy(o => o.Sort).Select(o => new OptionDto(o.Id, Lang.PickReq(o.NameUk, o.NameEn, l, o.NameCs),
