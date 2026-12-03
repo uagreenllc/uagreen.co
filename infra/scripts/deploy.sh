@@ -50,7 +50,8 @@ rsync -az --progress \
   --exclude='frontend/node_modules' \
   --exclude='frontend/.nuxt' \
   --exclude='frontend/.output' \
-  --exclude='infra/docker/.env' \
+  --exclude='.env*' \
+  --exclude='backend/src/UaGreen.Site.Api/data' \
   ./ "${VPS_USER}@${VPS_IP}:${REMOTE_DIR}/"
 echo "    Done."
 

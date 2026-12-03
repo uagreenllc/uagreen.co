@@ -32,7 +32,7 @@ public static class ContentEndpoints
             return rows.GroupBy(c => c.Key)
                 .Select(grp => (All: grp, Best: grp.Where(c => chain.Contains(c.Lang)).MinBy(c => Array.IndexOf(chain, c.Lang))))
                 .Where(x => x.Best is not null)
-                .Select(x => new ContentDto(x.Best!.Key, x.Best.Lang, x.Best.Title, x.Best.BodyHtml, [.. x.All.Select(c => c.Lang)]));
+                .Select(x => new ContentDto(x.Best!.Key, x.Best.Lang, x.Best.Title, SafeHtml.Of(x.Best.BodyHtml), [.. x.All.Select(c => c.Lang)]));
         });
 
         g.MapGet("/content/{key}", async (string key, string? lang, AppDbContext db, CancellationToken ct) =>
@@ -40,7 +40,7 @@ public static class ContentEndpoints
             var chain = Lang.Chain(Lang.Norm(lang));
             var rows = await db.Content.AsNoTracking().Where(x => x.Key == key).ToListAsync(ct);
             var c = rows.Where(x => chain.Contains(x.Lang)).MinBy(x => Array.IndexOf(chain, x.Lang)) ?? throw ProblemException.NotFound("Content not found");
-            return new ContentDto(c.Key, c.Lang, c.Title, c.BodyHtml, [.. rows.Select(x => x.Lang)]);
+            return new ContentDto(c.Key, c.Lang, c.Title, SafeHtml.Of(c.BodyHtml), [.. rows.Select(x => x.Lang)]);
         });
 
         g.MapGet("/reviews", async (string? lang, AppDbContext db, CancellationToken ct) =>

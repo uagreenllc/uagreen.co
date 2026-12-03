@@ -44,13 +44,19 @@ public static class PaymentWebhooks
         }).AllowAnonymous().RequireRateLimiting(RateLimitingExtensions.Chat);
     }
 
+    private const int MaxBody = 65536;
+
     /// Always 200: the bank must not retry a call we chose to ignore.
     private static async Task<IResult> WakeAsync(
         HttpRequest request, string field, AppDbContext db, PaymentSync sync, ILoggerFactory lf, CancellationToken ct)
     {
-        if (request.ContentLength > 65536) return Results.Ok();
+        if (request.ContentLength > MaxBody) return Results.Ok();
+        // Bounded read: a chunked body has no Content-Length, so the check above alone lets it through.
         using var reader = new StreamReader(request.Body);
-        var body = await reader.ReadToEndAsync(ct);
+        var buf = new char[MaxBody + 1];
+        var n = await reader.ReadBlockAsync(buf, ct);
+        if (n > MaxBody) return Results.Ok();
+        var body = new string(buf, 0, n);
         var id = ExtractId(body, field);
         if (id is null) return Results.Ok();
         // A card invoice carries our order id as `reference`: it finds the order even when the paid invoice is

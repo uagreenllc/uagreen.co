@@ -33,11 +33,11 @@ public static class BlogEndpoints
         g.MapGet("/{slug}", async (string slug, string? lang, AppDbContext db, CancellationToken ct) =>
         {
             var l = Lang.Norm(lang);
-            var p = await db.BlogPosts.AsNoTracking().FirstOrDefaultAsync(x => x.Slug == slug && x.Published, ct)
+            var p = await db.BlogPosts.AsNoTracking().FirstOrDefaultAsync(x => x.Slug == slug && x.Published && x.PublishedAt <= DateTime.UtcNow, ct)
                 ?? throw ProblemException.NotFound("Post not found");
             return new PostDto(p.Slug, Lang.PickReq(p.TitleUk, p.TitleEn, l, p.TitleCs), Lang.Pick(p.ExcerptUk, p.ExcerptEn, l, p.ExcerptCs),
                 p.CoverKey is null ? null : FileStorage.Url(p.CoverKey), p.Author, p.PublishedAt,
-                Lang.PickReq(p.BodyHtmlUk, p.BodyHtmlEn, l, p.BodyHtmlCs),
+                SafeHtml.Of(Lang.PickReq(p.BodyHtmlUk, p.BodyHtmlEn, l, p.BodyHtmlCs)),
                 Lang.Pick(p.SeoTitleUk, p.SeoTitleEn, l, p.SeoTitleCs), Lang.Pick(p.SeoDescUk, p.SeoDescEn, l, p.SeoDescCs),
                 Lang.Pick(p.SeoKeywordsUk, p.SeoKeywordsEn, l, p.SeoKeywordsCs), p.NoIndex, p.NoFollow, p.UpdatedAt, Locales(p));
         });

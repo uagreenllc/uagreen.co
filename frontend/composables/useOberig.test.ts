@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { oberigLinks } from './useOberig'
+import { httpUrl, oberigLinks } from './useOberig'
 
 describe('oberigLinks', () => {
   it('defaults to the production portal with every placement on', () => {
@@ -24,5 +24,12 @@ describe('oberigLinks', () => {
   })
   it('uses an explicit calculator url as is', () => {
     expect(oberigLinks({ 'oberig.calculator_url': 'https://calc.test/#/x' }).calculatorUrl).toBe('https://calc.test/#/x')
+  })
+  it('ignores non-http(s) links from the back office (no javascript: into an href)', () => {
+    const o = oberigLinks({ 'oberig.url': 'javascript:alert(1)', 'oberig.calculator_url': ' JavaScript:alert(1)' })
+    expect(o.url).toBe('https://portal.uagreen.co')
+    expect(o.calculatorUrl).toBe('https://portal.uagreen.co/#/wind-calculator')
+    expect(httpUrl('data:text/html,x')).toBe('')
+    expect(httpUrl(' https://instagram.com/x ')).toBe('https://instagram.com/x')
   })
 })
