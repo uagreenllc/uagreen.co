@@ -61,8 +61,24 @@ export function itemListLd(site: string, products: ProductCard[], path: (slug: s
     : null
 }
 
+/**
+ * Terms of sale for goods (not the audit service), as on the contacts and payment pages: a one-year
+ * warranty, returns within 14 days at the buyer's shipping cost. Change the pages and this together.
+ */
+const goodsTerms = {
+  warranty: { '@type': 'WarrantyPromise', 'durationOfWarranty': { '@type': 'QuantitativeValue', 'value': 1, 'unitCode': 'ANN' } },
+  hasMerchantReturnPolicy: {
+    '@type': 'MerchantReturnPolicy',
+    'applicableCountry': 'UA',
+    'returnPolicyCategory': 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    'merchantReturnDays': 14,
+    'returnMethod': 'https://schema.org/ReturnByMail',
+    'returnFees': 'https://schema.org/ReturnFeesCustomerResponsibility',
+  },
+}
+
 /** `price` is the price the page shows (base + the preselected options), so markup and page agree. */
-export function productLd(site: string, p: Product, path: string, price: number): Node {
+export function productLd(site: string, p: Product, path: string, price: number, goods = true): Node {
   const specs = specsToProps(p.specsHtml)
   return {
     '@type': 'Product',
@@ -83,6 +99,7 @@ export function productLd(site: string, p: Product, path: string, price: number)
       'itemCondition': 'https://schema.org/NewCondition',
       'url': abs(site, path),
       'seller': orgRef(site),
+      ...(goods ? goodsTerms : {}),
     },
   }
 }

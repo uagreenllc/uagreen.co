@@ -40,7 +40,8 @@ public static class CatalogEndpoints
                 x.c.ImageKey is null ? null : FileStorage.Url(x.c.ImageKey), x.Count,
                 Lang.Pick(x.c.DescriptionHtmlUk, x.c.DescriptionHtmlEn, l),
                 Lang.Pick(x.c.SeoTitleUk, x.c.SeoTitleEn, l), Lang.Pick(x.c.SeoDescUk, x.c.SeoDescEn, l),
-                Lang.Locales((x.c.NameUk, x.c.NameEn, x.c.NameCs), (x.c.DescriptionHtmlUk, x.c.DescriptionHtmlEn, null))));
+                // The name decides: the page is a product list, and the description has no CS column (CS reads the EN one).
+                Lang.Locales((x.c.NameUk, x.c.NameEn, x.c.NameCs))));
         });
 
         g.MapGet("/products", async (string? lang, string? category, bool? featured, AppDbContext db, CancellationToken ct) =>
