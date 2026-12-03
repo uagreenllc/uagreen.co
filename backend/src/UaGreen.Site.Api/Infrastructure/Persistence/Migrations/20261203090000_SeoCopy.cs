@@ -120,7 +120,8 @@ FOR v IN SELECT * FROM (VALUES
     ('642be1d623a10c000dc96067.jpg', $c$Склад: стелажі з товарами та навантажувач$c$, $c$Warehouse: shelves of goods and a forklift$c$),
     ('66a3a0de58916475e2cfd55f.jpg', $c$Ротор вертикального вітрогенератора в цеху UA GREEN$c$, $c$Vertical wind turbine rotor in the UA GREEN workshop$c$),
     ('66a31a9394e0ee54cbf9b482.jpg', $c$Людина тримає макет будинку$c$, $c$A person holding a model house$c$),
-    ('66a31beb94e0ee54cbf9b5ce.jpg', $c$Зварювальник за роботою на виробництві$c$, $c$A welder at work on the shop floor$c$)
+    ('66a31beb94e0ee54cbf9b5ce.jpg', $c$Зварювальник за роботою на виробництві$c$, $c$A welder at work on the shop floor$c$),
+    ('66b34ae421d898ad1ab5cd17.png', '404', '404')
 ) AS t(file, uk, en)
 LOOP
     UPDATE content SET body_html = replace(body_html, '<img src="/media/' || v.file || '">',
