@@ -7,7 +7,7 @@ const { t } = useI18n()
 const p = orFail(await useApiFetch<Product>('audit-product', `/catalog/products/${AUDIT_SLUG}`))
 usePageHead({ title: t('audit.title'), description: p.shortDesc || excerpt(p.seoDesc), image: p.images[0]?.url, locales: p.locales })
 const site = useRuntimeConfig().public.siteUrl
-useJsonLd([productLd(site, p, localePath('/audit'), p.price), faqLd(faqFromHtml(p.faqHtml))])
+useJsonLd([productLd(site, p, localePath('/audit'), p.price, false), faqLd(faqFromHtml(p.faqHtml))])
 </script>
 
 <template>
